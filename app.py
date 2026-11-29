@@ -8,12 +8,23 @@ ROOT = Path(__file__).resolve().parent
 menu = pd.read_csv(ROOT / 'data/menu_items.csv').fillna({'pieces': 0})
 nutrition = pd.read_csv(ROOT / 'data/nutrition_estimates.csv').set_index('item')
 item_facts = pd.read_csv(ROOT / 'data/item_facts.csv')
-RED, INK, GREEN = '#d92727', '#171717', '#3d7a4a'
+RED, INK, GREEN = '#c9272c', '#171717', '#376b48'
+CREAM, ORANGE, MUTED, LINE = '#f6e3cf', '#ef862e', '#77736c', '#ded8cb'
+WARM = ['#7a1418', '#c9272c', '#e0653a', '#ef862e', '#f2b33d', '#e8cf8f', '#376b48', '#8fb39a']
 
-def style_fig(fig, title, height=400):
-    fig.update_layout(title=title, height=height, paper_bgcolor='white', plot_bgcolor='white',
-                      font={'family': 'DM Sans, sans-serif', 'color': INK},
-                      margin={'t': 60, 'b': 40, 'l': 10, 'r': 10})
+def style_fig(fig, title, subtitle='', height=400):
+    if subtitle:
+        title = f"{title}<br><span style='font-family:DM Sans;font-size:13px;color:{MUTED}'>{subtitle}</span>"
+    fig.update_layout(
+        title={'text': title, 'x': 0.02, 'xanchor': 'left',
+               'font': {'family': 'Playfair Display, Georgia, serif', 'size': 20, 'color': INK}},
+        font={'family': 'DM Sans, Arial, sans-serif', 'size': 13, 'color': INK},
+        hoverlabel={'font': {'family': 'DM Sans, Arial, sans-serif'}},
+        height=height, paper_bgcolor='white', plot_bgcolor='white',
+        margin={'t': 85, 'b': 40, 'l': 10, 'r': 20})
+    fig.update_xaxes(tickfont={'family': 'DM Mono, monospace', 'size': 11, 'color': MUTED}, gridcolor=LINE, zeroline=False)
+    fig.update_yaxes(tickfont={'family': 'DM Mono, monospace', 'size': 11, 'color': MUTED}, gridcolor=LINE, zeroline=False)
+    return fig
     return fig
 CATS = ['appetizer', 'nigiri', 'sashimi', 'rolls', 'chef sets', 'drinks', 'dessert']
 GROUP = {'side':'appetizer','nigiri':'nigiri','sashimi':'sashimi','roll':'rolls','omakase':'chef sets','drink':'drinks','dessert':'dessert'}
@@ -80,7 +91,7 @@ app.layout = html.Main(className='app', children=[
         dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU',className='eyebrow'),html.H2('What can we make for you?'),html.P('Select the dishes you want')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Input(id='buffet-price',type='number',min=0,step=0.5,value=45,className='price-input'),html.Button('Confirm Price',id='confirm-price',n_clicks=0,className='confirm-button'),html.Span(id='price-confirm-message',className='price-confirm-message')]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.P('Tap + beside a dish to start your order.',id='cart-empty',className='cart-empty'),html.Div(id='cart-items',children=cart_rows()),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
         dcc.Tab(label='Did You Beat the Buffet?',value='beat',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE CHECK',className='eyebrow'),html.H2('Did your order beat the buffet?'),html.P('À la carte value estimates and restaurant ingredient cost are calculated per portion from the supplied data.')]),html.Div(id='beat-content') ])),
         dcc.Tab(label='Track Your Macros',value='macros',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE FUEL',className='eyebrow'),html.H2('Where did your plate go?'),html.P('Estimated nutrition for your submitted order. Nutrition values are illustrative estimates from the dataset.')]),html.Div(id='macro-content') ])),
-        dcc.Tab(label='Build Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE GAME PLAN',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.Dropdown(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',clearable=False,className='persona-dropdown'),html.Div(id='strategy-content'),html.Div(className='macro-layout',children=[dcc.Graph(id='persona-bar'),dcc.Graph(id='persona-treemap')]),dcc.Graph(id='price-line')]))
+        dcc.Tab(label='Build Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE GAME PLAN',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.Dropdown(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',clearable=False,className='persona-dropdown'),html.Div(id='strategy-content'),html.Div(className='macro-layout',children=[dcc.Graph(id='persona-bar'),dcc.Graph(id='price-line')]),dcc.Graph(id='persona-treemap')]))
     ]),html.Footer('Restaurant COGS and nutrition are estimates based on the supplied sushi dataset. The buffet price is set by you.')
 ])
 
@@ -141,19 +152,26 @@ def beat(order,price):
     diff=totalval-fee; restaurant=fee-cogs
     charts = []
     if rows:
-        names = [name for name, q, r in rows]
-        values = [float(r.price) * q for name, q, r in rows]
-        waterfall = go.Figure(go.Waterfall(
-            x=['Buffet fee'] + names + ['Your result'],
-            measure=['relative'] * (len(rows) + 1) + ['total'],
-            y=[-fee] + values + [0],
-            text=[money(-fee)] + [f'+{money(v)}' for v in values] + [money(diff)],
-            textposition='outside',
-            increasing={'marker': {'color': GREEN}},
-            decreasing={'marker': {'color': RED}},
-            totals={'marker': {'color': GREEN if diff >= 0 else RED}}))
-        waterfall.update_layout(showlegend=False, yaxis_tickprefix='$')
-        charts = [dcc.Graph(figure=style_fig(waterfall, 'Eating your way back from the buffet fee', 450))]
+        fig = go.Figure()
+        for i, (name, q, r) in enumerate(rows):
+            value = float(r.price) * q
+            fig.add_bar(y=[''], x=[value], orientation='h', name=name, marker_color=WARM[i % len(WARM)],
+                        text=f'{name}<br>{money(value)}', textposition='inside', insidetextanchor='middle', textangle=0,
+                        hovertemplate=f'{name} x{q}: {money(value)}<extra></extra>')
+        if diff < 0:
+            fig.add_bar(y=[''], x=[-diff], orientation='h', name='Still to eat', marker_color='#f3eee4',
+                        marker_line={'color': MUTED, 'width': 1}, marker_pattern_shape='/',
+                        text=f'{money(-diff)} to go', textposition='inside', insidetextanchor='middle',
+                        textfont={'color': INK}, hovertemplate=f'Eat {money(-diff)} more to break even<extra></extra>')
+        fig.add_vline(x=fee, line={'color': INK, 'width': 2, 'dash': 'dash'},
+                      annotation_text=f'Buffet price {money(fee)}', annotation_position='top')
+        fig.update_layout(barmode='stack', showlegend=False, uniformtext={'minsize': 10, 'mode': 'hide'}, xaxis_tickprefix='$', bargap=0.35,
+                          xaxis_range=[0, max(fee, totalval) * 1.08])
+        if diff >= 0:
+            headline, sub = f'You beat the buffet by {money(diff)}', f'Your dishes are worth {money(totalval)} at menu prices, more than the {money(fee)} you paid.'
+        else:
+            headline, sub = f'{money(-diff)} short of breaking even', f'Your dishes are worth {money(totalval)} at menu prices. Order {money(-diff)} more to get your {money(fee)} back.'
+        charts = [dcc.Graph(figure=style_fig(fig, headline, sub, 260), config={'displayModeBar': False})]
     return html.Div([html.Div(className='table-wrap',children=table),html.Div(className='score-grid',children=[html.Div([html.Small('À LA CARTE VALUE'),html.Strong(money(totalval))]),html.Div([html.Small('BUFFET FEE'),html.Strong(money(fee))]),html.Div([html.Small('YOUR BUFFET RESULT'),html.Strong(('You gained ' if diff>=0 else 'You left ')+money(abs(diff)),className='positive' if diff>=0 else 'negative')]),html.Div([html.Small('RESTAURANT PROFIT / (LOSS)'),html.Strong(money(restaurant),className='positive' if restaurant>=0 else 'negative')])]),html.P(f'Buffet result = à la carte value minus {money(fee)}. Restaurant profit estimate = buffet fee minus ingredient COGS.',className='fine-print'), *charts])
 
 @app.callback(Output('macro-content','children'),Input('submitted-order','data'))
@@ -163,42 +181,47 @@ def macros(order):
         n=nutrition.loc[name]
         for k in totals: totals[k]+=float(n[k])*q
         names.append(name); vals.append(float(n.calories)*q)
-    colors=COLORS[:len(names)] or ['#eee']
+    colors=(WARM*3)[:len(names)] or ['#eee']
     pie=go.Figure(go.Pie(labels=names,values=vals,hole=.56,marker={'colors':colors},textinfo='label+percent',hovertemplate='%{label}<br>%{value:.0f} kcal<extra></extra>'))
-    pie.update_layout(title='Estimated calories by dish',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font={'color':'#171717'},margin={'t':55,'b':10,'l':10,'r':10},height=420)
-    stats=html.Div(className='macro-stats',children=[html.Div([html.Small(k.replace('_g','').upper()),html.Strong(f"{v:,.0f}{' g' if k!='calories' else ' kcal'}")]) for k,v in totals.items()])
+    style_fig(pie, 'Estimated calories by dish', 'Hover a slice for the calories', 420)    stats=html.Div(className='macro-stats',children=[html.Div([html.Small(k.replace('_g','').upper()),html.Strong(f"{v:,.0f}{' g' if k!='calories' else ' kcal'}")]) for k,v in totals.items()])
     return html.Div([stats,html.Div(className='macro-layout',children=[dcc.Graph(figure=pie,config={'displayModeBar':False}),html.Div(className='source-list',children=[html.H3('Macro sources by dish'),html.Table([html.Thead(html.Tr([html.Th('Dish'),html.Th('Qty'),html.Th('Protein'),html.Th('Carbs'),html.Th('Fat')])),html.Tbody([html.Tr([html.Td(name),html.Td(q),*[html.Td(f'{float(nutrition.loc[name][k])*q:.0f} g') for k in ['protein_g','carbs_g','fat_g']]]) for name,q,r in rows] or [html.Tr(html.Td('No submitted order yet.',colSpan=5))])])])])])
 
 def picks_bar(picks):
-    picks = picks.assign(share=picks.median_cogs / picks.price).sort_values('share')
-    fig = px.bar(picks, x='share', y='item', orientation='h', color_discrete_sequence=[RED])
-    fig.update_traces(hovertemplate='%{y}<br>%{x:.0%} of the price is ingredients<extra></extra>')
-    fig.update_layout(xaxis_tickformat='.0%', xaxis_title=None, yaxis_title=None)
-    return style_fig(fig, 'How much of each pick is real food?')
+    picks = picks.assign(cents=100 * picks.median_cogs / picks.price).sort_values('cents')
+    fig = px.bar(picks, x='cents', y='item', orientation='h', color='cents', range_color=[5, 45],
+                 color_continuous_scale=[CREAM, ORANGE, RED], text=picks.cents.map(lambda c: f'{c:.0f}¢'))
+    fig.update_traces(textposition='outside', cliponaxis=False,
+                      hovertemplate='%{y}<br>%{x:.0f}¢ of real food in every $1<extra></extra>')
+    fig.update_layout(coloraxis_showscale=False, xaxis_title=None, yaxis_title=None, xaxis_range=[0, 52], xaxis_ticksuffix='¢')
+    style_fig(fig, 'Food per dollar', 'Cents of ingredients in every $1 of menu price. Click a bar →', 420)
+    fig.update_yaxes(tickfont={'family': 'DM Sans, Arial, sans-serif', 'size': 13, 'color': INK})
+    return fig
 
 def picks_treemap(picks):
     sold = item_facts.groupby('item', as_index=False).units.sum()
-    sold['section'] = sold.item.map(menu.set_index('item').category).map(GROUP)
     sold['group'] = sold.item.isin(picks.item).map({True: 'Your pick', False: 'Rest of menu'})
-    fig = px.treemap(sold, path=[px.Constant('Whole menu'), 'section', 'item'], values='units', color='group',
-                     color_discrete_map={'Your pick': RED, 'Rest of menu': '#e7e1d6', '(?)': '#f6f3ec'})
-    fig.update_traces(hovertemplate='%{label}<br>%{value:,} portions sold (2015-2024)<extra></extra>')
-    return style_fig(fig, 'Your picks vs. what everyone orders (size = portions sold)')
+    fig = px.treemap(sold, path=[px.Constant('Full menu'), 'item'], values='units', color='group',
+                     color_discrete_map={'Your pick': RED, 'Rest of menu': '#eee6d8', '(?)': '#fffdf8'})
+    fig.update_traces(texttemplate='%{label}<br>%{percentRoot:.0%}', textfont={'size': 14},
+                      marker={'line': {'color': 'white', 'width': 2}},
+                      hovertemplate='%{label}<br>%{value:,} portions sold<extra></extra>')
+    fig.update_layout(uniformtext={'minsize': 10, 'mode': 'hide'})
+    return style_fig(fig, 'What everyone else orders', 'Share of all portions sold, 2015–2024. Red = your picks.', 520)
 
-@app.callback(Output('price-line','figure'),Input('persona-bar','clickData'),Input('persona-treemap','clickData'))
-def price_history(bar_click, tree_click):
-    item = 'Sashimi Platter (10pc)'
-    if ctx.triggered_id == 'persona-bar' and bar_click:
-        item = bar_click['points'][0]['y']
-    elif ctx.triggered_id == 'persona-treemap' and tree_click and tree_click['points'][0]['label'] in set(menu.item):
-        item = tree_click['points'][0]['label']
+@app.callback(Output('price-line','figure'),Input('persona-bar','clickData'))
+def price_history(bar_click):
+    item = bar_click['points'][0]['y'] if bar_click else 'Sashimi Platter (10pc)'
     years = item_facts[item_facts.item == item].groupby('year', as_index=False)[['units', 'revenue', 'cogs']].sum()
-    years['Menu price'] = years.revenue / years.units
-    years['Ingredient cost'] = years.cogs / years.units
-    fig = px.line(years, x='year', y=['Menu price', 'Ingredient cost'], markers=True, color_discrete_sequence=[INK, RED])
-    fig.update_layout(yaxis_tickprefix='$', xaxis_title=None, yaxis_title=None, legend_title=None,
-                      legend={'orientation': 'h', 'y': -0.15})
-    return style_fig(fig, f'{item}: price over 10 years (click a bar or tile to change)')
+    years['price'] = years.revenue / years.units
+    years['cost'] = years.cogs / years.units
+    fig = go.Figure()
+    fig.add_scatter(x=years.year, y=years.cost, name='Ingredient cost', mode='lines+markers',
+                    line={'color': ORANGE, 'width': 3}, fill='tozeroy', fillcolor='rgba(239,134,46,0.15)')
+    fig.add_scatter(x=years.year, y=years.price, name='Menu price', mode='lines+markers',
+                    line={'color': RED, 'width': 3}, fill='tonexty', fillcolor='rgba(201,39,44,0.10)')
+    fig.update_traces(hovertemplate='%{x}: $%{y:.2f}')
+    fig.update_layout(yaxis_tickprefix='$', legend={'orientation': 'h', 'y': -0.15}, hovermode='x unified')
+    return style_fig(fig, item, 'What you pay vs. what it costs to make. The gap is the restaurant’s markup.', 420)
 
 @app.callback(Output('strategy-content','children'),Output('persona-bar','figure'),Output('persona-treemap','figure'),Input('persona','value'))
 def strategy(persona):
