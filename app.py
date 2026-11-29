@@ -183,7 +183,8 @@ def macros(order):
         names.append(name); vals.append(float(n.calories)*q)
     colors=(WARM*3)[:len(names)] or ['#eee']
     pie=go.Figure(go.Pie(labels=names,values=vals,hole=.56,marker={'colors':colors},textinfo='label+percent',hovertemplate='%{label}<br>%{value:.0f} kcal<extra></extra>'))
-    style_fig(pie, 'Estimated calories by dish', 'Hover a slice for the calories', 420)    stats=html.Div(className='macro-stats',children=[html.Div([html.Small(k.replace('_g','').upper()),html.Strong(f"{v:,.0f}{' g' if k!='calories' else ' kcal'}")]) for k,v in totals.items()])
+    style_fig(pie, 'Estimated calories by dish', 'Hover a slice for the calories', 420)    
+    stats=html.Div(className='macro-stats',children=[html.Div([html.Small(k.replace('_g','').upper()),html.Strong(f"{v:,.0f}{' g' if k!='calories' else ' kcal'}")]) for k,v in totals.items()])
     return html.Div([stats,html.Div(className='macro-layout',children=[dcc.Graph(figure=pie,config={'displayModeBar':False}),html.Div(className='source-list',children=[html.H3('Macro sources by dish'),html.Table([html.Thead(html.Tr([html.Th('Dish'),html.Th('Qty'),html.Th('Protein'),html.Th('Carbs'),html.Th('Fat')])),html.Tbody([html.Tr([html.Td(name),html.Td(q),*[html.Td(f'{float(nutrition.loc[name][k])*q:.0f} g') for k in ['protein_g','carbs_g','fat_g']]]) for name,q,r in rows] or [html.Tr(html.Td('No submitted order yet.',colSpan=5))])])])])])
 
 def picks_bar(picks):
