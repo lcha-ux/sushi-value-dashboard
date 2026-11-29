@@ -8,3 +8,5 @@
 @media(max-width:760px){.menu-order-layout{grid-template-columns:1fr}.order-cart{position:static;max-height:none;grid-row:1}.dish-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dish-photo-wrap{height:130px}.price-control{width:100%;justify-content:space-between}.paper-menu{padding:22px 16px}.menu-top{flex-direction:row;align-items:center}.card-info{min-height:78px}}
 .confirm-button{height:40px;border:0;border-radius:3px;padding:0 16px;background:var(--red);color:#fff;font:700 12px var(--body);cursor:pointer}.confirm-button:hover{background:#a71f24}.price-confirm-message{font-size:11px;color:var(--green);font-weight:700}.price-control{flex-wrap:wrap}.price-control label{flex:1 0 100%}.paper-menu{max-width:100%}
 .cart-row{grid-template-columns:44px minmax(0,1fr) 24px 20px}.cart-row .remove-button{font-size:18px;font-weight:700;padding:0;line-height:1}.cart-row .cart-qty{font-weight:700;color:var(--red)}
+
+.persona-dropdown{max-width:320px;margin-bottom:20px}
