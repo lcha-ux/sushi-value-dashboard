@@ -184,6 +184,7 @@ def macros(order):
     colors=(WARM*3)[:len(names)] or ['#eee']
     pie=go.Figure(go.Pie(labels=names,values=vals,hole=.56,marker={'colors':colors},textinfo='label+percent',hovertemplate='%{label}<br>%{value:.0f} kcal<extra></extra>'))
     style_fig(pie, 'Estimated calories by dish', 'Hover a slice for the calories', 420)    
+    pie.update_layout(showlegend=False, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
     stats=html.Div(className='macro-stats',children=[html.Div([html.Small(k.replace('_g','').upper()),html.Strong(f"{v:,.0f}{' g' if k!='calories' else ' kcal'}")]) for k,v in totals.items()])
     return html.Div([stats,html.Div(className='macro-layout',children=[dcc.Graph(figure=pie,config={'displayModeBar':False}),html.Div(className='source-list',children=[html.H3('Macro sources by dish'),html.Table([html.Thead(html.Tr([html.Th('Dish'),html.Th('Qty'),html.Th('Protein'),html.Th('Carbs'),html.Th('Fat')])),html.Tbody([html.Tr([html.Td(name),html.Td(q),*[html.Td(f'{float(nutrition.loc[name][k])*q:.0f} g') for k in ['protein_g','carbs_g','fat_g']]]) for name,q,r in rows] or [html.Tr(html.Td('No submitted order yet.',colSpan=5))])])])])])
 
@@ -221,7 +222,7 @@ def price_history(bar_click):
     fig.add_scatter(x=years.year, y=years.price, name='Menu price', mode='lines+markers',
                     line={'color': RED, 'width': 3}, fill='tonexty', fillcolor='rgba(201,39,44,0.10)')
     fig.update_traces(hovertemplate='%{x}: $%{y:.2f}')
-    fig.update_layout(yaxis_tickprefix='$', legend={'orientation': 'h', 'y': -0.15}, hovermode='x unified')
+    fig.update_layout(xaxis_dtick=1, xaxis_tickformat='d', yaxis_tickprefix='$', legend={'orientation': 'h', 'y': -0.15}, hovermode='x unified')
     return style_fig(fig, item, 'What you pay vs. what it costs to make. The gap is the restaurant’s markup.', 420)
 
 @app.callback(Output('strategy-content','children'),Output('persona-bar','figure'),Output('persona-treemap','figure'),Input('persona','value'))
