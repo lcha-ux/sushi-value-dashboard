@@ -24,7 +24,7 @@ MENU_PHOTOS = {
     'Dragon Roll': 'dragon_roll.jpg',
     'Spicy Tuna Roll': 'spicy_tuna_roll.jpg',
     'Sapporo Beer': 'sapporo_beer.png',
-    'California Roll': 'california_roll.jpg',
+    'California Roll': 'california_roll.png',
     'Gyoza (6pc)': 'gyoza.jpg',
     'Sake (carafe)': 'sake.jpg',
     'Mochi (3pc)': 'mochi.jpg',
@@ -57,21 +57,18 @@ def item_rows(cat):
         cards.append(html.Article(className='menu-card',children=[html.Div(className='dish-photo-wrap',children=html.Img(src=img,alt=r.item,className='dish-photo')),html.Div(className='card-info',children=[html.Div(className='card-name',children=[html.Strong(r.item),html.Small(detail)]),html.Small(ingredients,className='ingredients')]),html.Button('+',id={'type':'add-item','item':r.item},n_clicks=0,className='add-button',title=f'Add {r.item}',**{'aria-label':f'Add {r.item}'})]))
     return cards
 
-def cart_contents(order):
-    if not order: return html.P('Tap + beside a dish to start your order.',className='cart-empty')
-    children=[]
-    for name,qty in order.items():
-        row=menu[menu.item==name].iloc[0]
-        img=image_for(row)
-        children.append(html.Div(className='cart-row',children=[html.Img(src=img,alt=name),html.Div(className='cart-item-copy',children=[html.Strong(name),html.Small(f'Qty {qty}')]),html.Span(f'× {qty}',className='cart-qty')]))
-    return children
+def cart_rows():
+    rows=[]
+    for r in menu.itertuples():
+        rows.append(html.Div(id={'type':'cart-row','item':r.item},className='cart-row',style={'display':'none'},children=[html.Img(src=image_for(r),alt=r.item),html.Div(className='cart-item-copy',children=[html.Strong(r.item),html.Small('In your order')]),html.Button('−',id={'type':'remove-item','item':r.item},n_clicks=0,className='remove-button',title=f'Remove one {r.item}',**{'aria-label':f'Remove one {r.item}'}),html.Span('0',id={'type':'cart-qty','item':r.item},className='cart-qty')]))
+    return rows
 
 app.layout = html.Main(className='app', children=[
     html.Header(className='masthead',children=[html.Div("🍣  Group 3's AYCE Sushi",className='brand'),html.Div('ALL YOU CAN EAT · ONE PRICE',className='mast-note'),html.Div([html.Small('PER PERSON'),html.Strong('$45',id='fee-display',className='fee')],className='fee-stamp')]),
     html.Section(className='intro',children=[html.Div('01 / Order Sheet',className='eyebrow'),html.H1('All You Can Eat Sushi'),html.P('How can a diner “beat” AYCE sushi?')]),
     dcc.Store(id='draft-order',data={}),dcc.Store(id='submitted-order',data={}),dcc.Store(id='confirmed-price',data=45),
     dcc.Tabs(id='tabs',value='build',className='tabs',children=[
-        dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU',className='eyebrow'),html.H2('What can we make for you?'),html.P('Select the dishes you want')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Input(id='buffet-price',type='number',min=0,step=0.5,value=45,className='price-input'),html.Button('Confirm Price',id='confirm-price',n_clicks=0,className='confirm-button'),html.Span(id='price-confirm-message',className='price-confirm-message')]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.Div(id='cart-items',children=cart_contents({})),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
+        dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU',className='eyebrow'),html.H2('What can we make for you?'),html.P('Select the dishes you want')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Input(id='buffet-price',type='number',min=0,step=0.5,value=45,className='price-input'),html.Button('Confirm Price',id='confirm-price',n_clicks=0,className='confirm-button'),html.Span(id='price-confirm-message',className='price-confirm-message')]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.P('Tap + beside a dish to start your order.',id='cart-empty',className='cart-empty'),html.Div(id='cart-items',children=cart_rows()),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
         dcc.Tab(label='Did You Beat the Buffet?',value='beat',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE CHECK',className='eyebrow'),html.H2('Did your order beat the buffet?'),html.P('À la carte value estimates and restaurant ingredient cost are calculated per portion from the supplied data.')]),html.Div(id='beat-content') ])),
         dcc.Tab(label='Track Your Macros',value='macros',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE FUEL',className='eyebrow'),html.H2('Where did your plate go?'),html.P('Estimated nutrition for your submitted order. Nutrition values are illustrative estimates from the dataset.')]),html.Div(id='macro-content') ])),
         dcc.Tab(label='Build Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE GAME PLAN',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.RadioItems(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',inline=True,className='personas'),html.Div(id='strategy-content')]))
@@ -88,20 +85,31 @@ def show_price(price):
     fee=max(0,float(price or 0))
     return money(fee),f'AYCE MENU  ·  {money(fee)} / PERSON'
 
-@app.callback(Output('draft-order','data'),Input({'type':'add-item','item':ALL},'n_clicks'),Input('clear-order','n_clicks'),State('draft-order','data'),prevent_initial_call=True)
-def update_order(add_clicks,clear_clicks,order):
+@app.callback(Output('draft-order','data'),Input({'type':'add-item','item':ALL},'n_clicks'),Input({'type':'remove-item','item':ALL},'n_clicks'),Input('clear-order','n_clicks'),State('draft-order','data'),prevent_initial_call=True)
+def update_order(add_clicks,remove_clicks,clear_clicks,order):
     order=dict(order or {})
     triggered=ctx.triggered_id
     if triggered == 'clear-order': return {}
     if not isinstance(triggered,dict): return order
     item=triggered['item']
-    order[item]=order.get(item,0)+1
+    if triggered['type']=='add-item':
+        order[item]=order.get(item,0)+1
+    else:
+        order[item]=order.get(item,0)-1
+        if order[item]<=0: order.pop(item,None)
     return order
 
-@app.callback(Output('order-summary','children'),Output('cart-items','children'),Input('draft-order','data'))
+@app.callback(Output('order-summary','children'),Output('cart-empty','style'),Output({'type':'cart-row','item':ALL},'style'),Output({'type':'cart-qty','item':ALL},'children'),Input('draft-order','data'))
 def render_cart(order):
-    count=sum((order or {}).values())
-    return f'{count} portions',cart_contents(order)
+    order=order or {}
+    count=sum(order.values())
+    styles=[]
+    quantities=[]
+    for name in menu.item:
+        qty=order.get(name,0)
+        styles.append({'display':'grid'} if qty else {'display':'none'})
+        quantities.append(str(qty))
+    return f'{count} portions',{'display':'block'} if count==0 else {'display':'none'},styles,quantities
 
 @app.callback(Output('submitted-order','data'),Output('send-message','children'),Input('send-order','n_clicks'),State('draft-order','data'),prevent_initial_call=True)
 def submit(n,order):
