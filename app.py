@@ -13,13 +13,27 @@ app = Dash(__name__, assets_folder='assets', title="Group 3's AYCE Sushi")
 server = app.server
 
 def money(v): return f'${v:,.2f}'
-FOOD_IMAGES = {
-    'gyoza': 'https://imgfp.hotp.jp/IMGH/02/96/P044000296/P044000296_480.jpg',
-    'edamame': 'https://images.unsplash.com/photo-1515543904379-3d7577cd1ec5?auto=format&fit=crop&w=800&q=80',
-    'miso': 'https://ichibansushi.co.id/wp-content/uploads/2023/06/MISO-SOUP-2-600x600.jpg',
-    'sashimi': 'https://images.rawpixel.com/image_social_landscape/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI0LTA3L3Jhd3BpeGVsX29mZmljZV8zNF9waG90b19vZl9zYXNoaW1pX29mX3NsaWNlZF9taXhlZF9maXNoX3NlcnZlZF9fMzQ0NTA5MTAtODU5MS00M2RiLWFmYzQtZDU2N2NjMmExYTE4XzEuanBn.jpg',
-    'nigiri': 'https://cdn.yosushi.com/r/w-1260/YoSushi/files/e3/e3d220d8-f6a4-4c67-bd42-0a85ad0206a7.639110271220000000.png',
-    'roll': 'https://images.deliveryhero.io/image/global-menu-service/TB_AE/vendor/44424/PRODUCT/8850e126-4dd8-4b42-a487-5f4e3a9aa769.jpg',
+MENU_PHOTOS = {
+    'Sashimi Platter (10pc)': 'sashimi.jpg',
+    'Omakase Set (15pc)': 'omakase.jpg',
+    'Tuna Nigiri (2pc)': 'tuna_nigiri.png',
+    'Yellowtail Nigiri (2pc)': 'yellowtail_nigiri.jpg',
+    'Truffle Salmon Roll': 'truffle_salmon_roll.jpg',
+    'Salmon Nigiri (2pc)': 'salmon_nigiri.png',
+    'Rainbow Roll': 'rainbow_roll.jpg',
+    'Dragon Roll': 'dragon_roll.jpg',
+    'Spicy Tuna Roll': 'spicy_tuna_roll.jpg',
+    'Sapporo Beer': 'sapporo_beer.png',
+    'California Roll': 'california_roll.jpg',
+    'Gyoza (6pc)': 'gyoza.jpg',
+    'Sake (carafe)': 'sake.jpg',
+    'Mochi (3pc)': 'mochi.jpg',
+    'Japanese Whisky (shot)': 'whisky.png',
+    'Matcha Ice Cream': 'matcha_icecream.jpg',
+    'Yuzu Lemonade': 'yuzu_lemonade.jpg',
+    'Edamame': 'edamame.png',
+    'Miso Soup': 'miso.jpg',
+    'Green Tea': 'green_tea.jpg',
 }
 ROLL_INGREDIENTS = {
     'Truffle Salmon Roll': 'Salmon · avocado · cucumber · truffle · rice · nori',
@@ -29,17 +43,8 @@ ROLL_INGREDIENTS = {
     'California Roll': 'Crab · avocado · cucumber · rice · nori',
 }
 def image_for(row):
-    if row.category == 'side':
-        return FOOD_IMAGES['gyoza'] if row.item.startswith('Gyoza') else FOOD_IMAGES['edamame'] if row.item == 'Edamame' else FOOD_IMAGES['miso']
-    if row.category == 'sashimi': return FOOD_IMAGES['sashimi']
-    if row.category == 'roll':
-        if row.item == 'Dragon Roll': return 'https://schoolofsushi.com/wp-content/uploads/2023/02/dragon-roll-sushi.jpg'
-        if row.item == 'Spicy Tuna Roll': return 'https://t0.gstatic.com/images?q=tbn%3AANd9GcR0_qI-pKlNaxrXorgs5SARRhuS3eOv3gogy5aWKI8ADFH9jFm1'
-        return FOOD_IMAGES['roll']
-    if row.category == 'nigiri':
-        if row.item == 'Tuna Nigiri (2pc)': return 'https://rimage.gnst.jp/rest/img/cza83yrm0000/s_0n7e.jpg?t=1779440824'
-        return FOOD_IMAGES['nigiri']
-    return None
+    filename = MENU_PHOTOS.get(row.item)
+    return app.get_asset_url(f'menu/{filename}') if filename else None
 
 def item_rows(cat):
     cards=[]
@@ -49,7 +54,7 @@ def item_rows(cat):
         detail = f'{pieces} pc portion'
         if r.category == 'roll': detail = '8 pc roll'
         ingredients = ROLL_INGREDIENTS.get(r.item, {'Gyoza (6pc)':'Pork · cabbage · ginger · dumpling wrapper','Edamame':'Steamed soybeans · sea salt','Miso Soup':'Miso · tofu · wakame · scallion','Sashimi Platter (10pc)':'Chef-selected sliced fish','Tuna Nigiri (2pc)':'Tuna · seasoned sushi rice','Salmon Nigiri (2pc)':'Salmon · seasoned sushi rice','Yellowtail Nigiri (2pc)':'Yellowtail · seasoned sushi rice'}.get(r.item, ''))
-        cards.append(html.Article(className='menu-card',children=[html.Div(className='dish-photo-wrap',children=[html.Img(src=img,alt=r.item,className='dish-photo')]) if img else html.Div(className='dish-photo-wrap photo-placeholder',children='🍣'),html.Div(className='card-info',children=[html.Div(className='card-name',children=[html.Strong(r.item),html.Small(detail)]),html.Small(ingredients,className='ingredients')]),html.Button('+',id={'type':'add-item','item':r.item},n_clicks=0,className='add-button',title=f'Add {r.item}',**{'aria-label':f'Add {r.item}'})]))
+        cards.append(html.Article(className='menu-card',children=[html.Div(className='dish-photo-wrap',children=html.Img(src=img,alt=r.item,className='dish-photo')),html.Div(className='card-info',children=[html.Div(className='card-name',children=[html.Strong(r.item),html.Small(detail)]),html.Small(ingredients,className='ingredients')]),html.Button('+',id={'type':'add-item','item':r.item},n_clicks=0,className='add-button',title=f'Add {r.item}',**{'aria-label':f'Add {r.item}'})]))
     return cards
 
 def cart_contents(order):
@@ -58,22 +63,27 @@ def cart_contents(order):
     for name,qty in order.items():
         row=menu[menu.item==name].iloc[0]
         img=image_for(row)
-        children.append(html.Div(className='cart-row',children=[html.Img(src=img,alt='') if img else html.Div(className='cart-thumb-placeholder',children='🍣'),html.Div(className='cart-item-copy',children=[html.Strong(name),html.Small(f'Qty {qty}')]),html.Span(f'× {qty}',className='cart-qty')]))
+        children.append(html.Div(className='cart-row',children=[html.Img(src=img,alt=name),html.Div(className='cart-item-copy',children=[html.Strong(name),html.Small(f'Qty {qty}')]),html.Span(f'× {qty}',className='cart-qty')]))
     return children
 
 app.layout = html.Main(className='app', children=[
     html.Header(className='masthead',children=[html.Div("🍣  Group 3's AYCE Sushi",className='brand'),html.Div('ALL YOU CAN EAT · ONE PRICE',className='mast-note'),html.Div([html.Small('PER PERSON'),html.Strong('$45',id='fee-display',className='fee')],className='fee-stamp')]),
     html.Section(className='intro',children=[html.Div('01 / Order Sheet',className='eyebrow'),html.H1('All You Can Eat Sushi'),html.P('How can a diner “beat” AYCE sushi?')]),
-    dcc.Store(id='draft-order',data={}),dcc.Store(id='submitted-order',data={}),
+    dcc.Store(id='draft-order',data={}),dcc.Store(id='submitted-order',data={}),dcc.Store(id='confirmed-price',data=45),
     dcc.Tabs(id='tabs',value='build',className='tabs',children=[
-        dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU · BUILD YOUR ORDER',className='eyebrow'),html.H2('What can we make for you?'),html.P('Build a plate from the menu, one dish at a time.')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Input(id='buffet-price',type='number',min=0,step=0.5,value=45,className='price-input')]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.Div(id='cart-items',children=cart_contents({})),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
+        dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU',className='eyebrow'),html.H2('What can we make for you?'),html.P('Select the dishes you want')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Input(id='buffet-price',type='number',min=0,step=0.5,value=45,className='price-input'),html.Button('Confirm Price',id='confirm-price',n_clicks=0,className='confirm-button'),html.Span(id='price-confirm-message',className='price-confirm-message')]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.Div(id='cart-items',children=cart_contents({})),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
         dcc.Tab(label='Did You Beat the Buffet?',value='beat',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE CHECK',className='eyebrow'),html.H2('Did your order beat the buffet?'),html.P('À la carte value estimates and restaurant ingredient cost are calculated per portion from the supplied data.')]),html.Div(id='beat-content') ])),
         dcc.Tab(label='Track Your Macros',value='macros',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE FUEL',className='eyebrow'),html.H2('Where did your plate go?'),html.P('Estimated nutrition for your submitted order. Nutrition values are illustrative estimates from the dataset.')]),html.Div(id='macro-content') ])),
         dcc.Tab(label='Build Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE GAME PLAN',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.RadioItems(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',inline=True,className='personas'),html.Div(id='strategy-content')]))
     ]),html.Footer('Restaurant COGS and nutrition are estimates based on the supplied sushi dataset. The buffet price is set by you.')
 ])
 
-@app.callback(Output('fee-display','children'),Output('menu-fee','children'),Input('buffet-price','value'))
+@app.callback(Output('confirmed-price','data'),Output('price-confirm-message','children'),Input('confirm-price','n_clicks'),State('buffet-price','value'),prevent_initial_call=True)
+def confirm_price(n,price):
+    fee=max(0,float(price or 0))
+    return fee,f'✓  Price set to {money(fee)} per person'
+
+@app.callback(Output('fee-display','children'),Output('menu-fee','children'),Input('confirmed-price','data'))
 def show_price(price):
     fee=max(0,float(price or 0))
     return money(fee),f'AYCE MENU  ·  {money(fee)} / PERSON'
@@ -106,7 +116,7 @@ def ordered_rows(order):
         rows.append((name,q,r))
     return rows
 
-@app.callback(Output('beat-content','children'),Input('submitted-order','data'),Input('buffet-price','value'))
+@app.callback(Output('beat-content','children'),Input('submitted-order','data'),Input('confirmed-price','data'))
 def beat(order,price):
     fee=max(0,float(price or 0))
     rows=ordered_rows(order); totalval=sum(float(r.price)*q for _,q,r in rows); cogs=sum(float(r.median_cogs)*q for _,q,r in rows)
