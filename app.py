@@ -96,7 +96,7 @@ app.layout = html.Main(className='app', children=[
         dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.H2('What can we make for you?'),html.P('Select the dishes you want.')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Slider(id='buffet-price',min=0,max=100,step=1,value=45,marks={0:'$0',25:'$25',50:'$50',75:'$75',100:'$100'},tooltip={'placement':'bottom','always_visible':True})]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.P('Tap + beside a dish to start your order.',id='cart-empty',className='cart-empty'),html.Div(id='cart-items',children=cart_rows()),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
         dcc.Tab(label='Did You Beat the Buffet?',value='beat',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.H2('Did your order beat the buffet?'),html.P('À la carte value estimates and restaurant ingredient cost are calculated per portion from the supplied dataset.')]),html.Div(id='beat-kpis'),html.Div(className='table-wrap',children=html.Table([html.Thead(html.Tr([html.Th(x) for x in ['Item','Qty','À la carte value','Restaurant COGS','Item margin']])),html.Tbody(id='beat-table') ])),dcc.Graph(id='progress-chart',config={'displayModeBar':False}),html.Div(className='check-charts',children=[dcc.Graph(id='check-treemap',config={'displayModeBar':False}),dcc.Graph(id='dish-chart',config={'displayModeBar':False})]) ])),
         dcc.Tab(label='Track Your Macros',value='macros',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.H2('What Was in Your Plate?'),html.P('Macro breakdown for your submitted order. Nutrition values are estimates from the dataset.')]),html.Div(id='macro-content'),dcc.Graph(id='protein-scatter',config={'displayModeBar':False}) ])),
-        dcc.Tab(label='Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('04 / The Strategy',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.Dropdown(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',clearable=False,className='persona-dropdown'),html.Div(id='strategy-content'),html.Div(className='macro-layout',children=[dcc.Graph(id='persona-bar'),dcc.Graph(id='price-line')]),dcc.Graph(id='persona-treemap')]))
+        dcc.Tab(label='Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.Dropdown(id='persona',options=[{'label':('The Rookie' if x=='Rookie' else x),'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',clearable=False,className='persona-dropdown'),html.Div(id='strategy-content'),html.Div(className='macro-layout',children=[dcc.Graph(id='persona-bar'),dcc.Graph(id='price-line')]),dcc.Graph(id='persona-treemap')]))
     ]),html.Footer('Restaurant COGS and nutrition are estimates based on the supplied sushi dataset. The buffet price is set by you.')
 ])
 
@@ -175,7 +175,7 @@ def beat(order,price,tree_click):
     categories = menu.copy(); categories['group'] = categories.category.map(GROUP).str.title()
     categories['margin'] = categories.price - categories.median_cogs
     categories['ordered'] = categories.item.isin((order or {}).keys())
-    tree = px.treemap(categories, path=['group', 'item'], values='median_cogs', color='margin', root_color='white',
+    tree = px.treemap(categories, path=['group', 'item'], values='median_cogs', color='margin',
         color_continuous_scale=['#c9272c','#f2b33d','#376b48'], custom_data=['item','ordered','median_cogs','margin'])
     tree.update_traces(marker={'line':{'color':'white','width':2}}, texttemplate='%{label}',
         hovertemplate='%{label}<br>Restaurant COGS: $%{value:.2f}<br>Item Margin: $%{customdata[3]:.2f}<extra></extra>')
@@ -246,7 +246,7 @@ def picks_bar(picks):
     fig.update_traces(textposition='outside', cliponaxis=False,
                       hovertemplate='%{y}<br>%{x:.0f}¢ of real food in every $1<extra></extra>')
     fig.update_layout(coloraxis_showscale=False, xaxis_title=None, yaxis_title=None, xaxis_range=[0, 52], xaxis_ticksuffix='¢')
-    style_fig(fig, 'Food per dollar', 'Cents of ingredients in every $1 of menu price. Click a bar →', 420)
+    style_fig(fig, 'Food per Dollar', 'Cents of ingredients in every $1 of menu price. Click a bar →', 420)
     fig.update_yaxes(tickfont={'family': 'DM Sans, Arial, sans-serif', 'size': 13, 'color': INK})
     return fig
 
@@ -259,7 +259,7 @@ def picks_treemap(picks):
                       marker={'line': {'color': 'white', 'width': 2}},
                       hovertemplate='%{label}<br>%{value:,} portions sold<extra></extra>')
     fig.update_layout(uniformtext={'minsize': 10, 'mode': 'hide'})
-    return style_fig(fig, 'What everyone else orders', 'Share of all portions sold, 2015–2024. Red = your picks.', 520)
+    return style_fig(fig, 'What Everyone Else Orders', 'Share of all portions sold, 2015–2024. Red = your picks.', 520)
 
 @app.callback(Output('price-line','figure'),Input('persona-bar','clickData'))
 def price_history(bar_click):
@@ -280,17 +280,18 @@ def price_history(bar_click):
 def strategy(persona):
     candidates=menu.copy()
     if persona=='Gym Bro':
-        candidates=candidates.merge(nutrition.reset_index(),on='item').sort_values('protein_g',ascending=False).head(5); detail='Protein-forward picks with a mix of rolls, nigiri and sashimi.'
+        candidates=candidates.merge(nutrition.reset_index(),on='item').sort_values('protein_g',ascending=False).head(5); detail='Protein maxxing.'
     elif persona=='Rice Dodger':
-        candidates=candidates[~candidates.item.str.contains('Roll|Nigiri|Omakase',case=False)].sort_values('median_cogs',ascending=False).head(5); detail='Rice-free picks ranked by estimated ingredient cost per portion.'
+        candidates=candidates[~candidates.item.str.contains('Roll|Nigiri|Omakase',case=False)].sort_values('median_cogs',ascending=False).head(5); detail='Minimal rice while value maxxing.'
     elif persona=='DIY Omakase':
-        candidates=pd.concat([menu[menu.category=='sashimi'].head(1),menu[menu.category=='nigiri'].head(2),menu[menu.category=='roll'].head(1),menu[menu.category=='side'].head(1)]); detail='A chef-style progression: sashimi, nigiri, a roll and a small side.'
+        candidates=pd.concat([menu[menu.category=='sashimi'].head(1),menu[menu.category=='nigiri'].head(2),menu[menu.category=='roll'].head(1),menu[menu.category=='side'].head(1)]); detail='A mix of everything.'
     else:
         candidates=menu.merge(nutrition.reset_index(),on='item')
         candidates['fill_per_cost']=candidates['calories']/candidates['median_cogs'].clip(lower=.01)
         candidates=candidates.sort_values(['fill_per_cost','median_cogs'],ascending=[False,True]).head(5)
-        detail='Filling calorie estimates per dollar of ingredient cost, with lower-cost picks favored.'
-    card = html.Div(className='strategy-card',children=[html.H3(persona),html.P(detail),html.Ul([html.Li(f'{r.item}  ·  ${r.median_cogs:.2f} estimated COGS · ${r.price:.2f} menu value') for r in candidates.itertuples()])])
+        detail='Calorie bombs and low COGS. Restaurants love you.'
+    display_persona='The Rookie' if persona=='Rookie' else persona
+    card = html.Div(className='strategy-card',children=[html.H3(display_persona),html.P(detail),html.Ul([html.Li(f'{r.item}  ·  ${r.median_cogs:.2f} estimated COGS · ${r.price:.2f} menu value') for r in candidates.itertuples()])])
     return card, picks_bar(candidates), picks_treemap(candidates)
 
 if __name__=='__main__': app.run(debug=False,host='0.0.0.0')
