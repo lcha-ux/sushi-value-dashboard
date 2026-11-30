@@ -179,12 +179,8 @@ def beat(order,price,tree_click):
     categories = menu.copy(); categories['group'] = categories.category.map(GROUP).str.title()
     categories['margin'] = categories.price - categories.median_cogs
     categories['ordered'] = categories.item.isin((order or {}).keys())
-    margin_bins=[0,5,10,15,20,25,30,float('inf')]
-    margin_labels=['$0–5','$5–10','$10–15','$15–20','$20–25','$25–30','$30+']
-    margin_colors=['#c9272c','#df6437','#ed852f','#f2b33d','#d3bc4e','#a0a755','#376b48']
-    categories['margin_band']=pd.cut(categories.margin,bins=margin_bins,labels=margin_labels,include_lowest=True)
-    tree = px.treemap(categories, path=['group', 'item'], values='median_cogs', color='margin_band',
-        color_discrete_map=dict(zip(margin_labels,margin_colors)), custom_data=['item','ordered','median_cogs','margin'])
+    tree = px.treemap(categories, path=['group', 'item'], values='median_cogs', color='margin',
+        color_continuous_scale=['#c9272c','#f2b33d','#376b48'], custom_data=['item','ordered','median_cogs','margin'])
     tree.update_traces(root={'color':'white'})
     tree.update_traces(marker={'line':{'color':'white','width':2}}, texttemplate='%{label}',
         hovertemplate='%{label}<br>Restaurant COGS: $%{value:.2f}<br>Item Margin: $%{customdata[3]:.2f}<extra></extra>')
@@ -195,7 +191,7 @@ def beat(order,price,tree_click):
         linewidths=[4 if str(label) in ordered_names else 2 for label in trace.labels]
         trace.marker.line.color=linecolors
         trace.marker.line.width=linewidths
-    tree.update_layout(uniformtext={'minsize':10,'mode':'hide'})
+    tree.update_layout(coloraxis_colorbar_title='Item Margin', uniformtext={'minsize':10,'mode':'hide'})
     tree=style_fig(tree,'Menu by Category','Area = Restaurant COGS<br>Color = Item Margin<br>Ordered Items = Outlined Black',540)
     tree.update_layout(margin={'t':160,'b':40,'l':10,'r':20})
     clicked = None
