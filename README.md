@@ -126,13 +126,3 @@ The source is a simulated restaurant sales dataset, not verified real restaurant
 | `project_brief.md` / `project_brief.html` | Draft project brief; update to match the current dashboard and export as Word or PDF. |
 | `analysis_findings.md` | Historical analysis notes; older feature descriptions should be revised. |
 | `showcase_script.md` | Presentation draft; revise for the current four tabs and ten-minute requirement. |
-
-## 7. Final submission checklist
-
-- [ ] Verify all menu photographs and four tabs load on Render.
-- [ ] Test price confirmation, cart controls, submitted-order results, and nutrition totals.
-- [ ] Verify the persona dropdown updates both charts and clicking a bar updates the line chart.
-- [ ] Update the one-page project brief with title, team, audience, main question, dataset link, key findings, Render URL, GitHub URL, and accurate AI use note.
-- [ ] Export the brief as a Word document or PDF.
-- [ ] Prepare a ten-minute showcase, including at least five minutes of live demonstration and participation from every team member.
-- [ ] Submit one code ZIP with required files and the one-page brief on Brightspace by November 30, 2026, at 11:59 PM.
