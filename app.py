@@ -165,13 +165,17 @@ def beat(order,price,tree_click):
             progress.add_bar(y=[''], x=[value], orientation='h', name=name, customdata=[[name,q,money(value)]], marker_color=WARM[i % len(WARM)],
                         text=f'{name}<br>{money(value)}', textposition='inside', insidetextanchor='middle', textangle=0,
                         hovertemplate='Menu item: %{customdata[0]}<br>Quantity: %{customdata[1]}<br>À la carte value: %{customdata[2]}<extra></extra>')
-        progress.add_vline(x=fee, line={'color': INK, 'width': 2, 'dash': 'dash'},
-                      annotation_text=f'Buffet price {money(fee)}', annotation_position='top')
-        progress.update_layout(barmode='stack', showlegend=False, uniformtext={'minsize': 8, 'mode': 'show'}, xaxis_tickprefix='$', bargap=0.35,
-                          xaxis_range=[0, max(fee, totalval) * 1.08])
-    else:
-        progress.update_layout(xaxis_tickprefix='$')
-    style_fig(progress, 'Progress Bar Chart', '', 270)
+    if diff < 0:
+        remaining=-diff
+        progress.add_bar(y=[''],x=[remaining],orientation='h',name='Remaining to buffet price',
+            marker_color='#eee6d8',marker_line={'color':MUTED,'width':1},marker_pattern_shape='/',
+            text=money(remaining),textposition='inside',insidetextanchor='middle',textfont={'color':INK},
+            hovertemplate=f'Remaining to buffet price: {money(remaining)}<extra></extra>')
+    progress.add_vline(x=fee, line={'color': INK, 'width': 2, 'dash': 'dash'},
+                  annotation_text=f'Buffet price {money(fee)}', annotation_position='top')
+    progress.update_layout(barmode='stack', showlegend=False, uniformtext={'minsize': 8, 'mode': 'show'}, xaxis_tickprefix='$', bargap=0.35,
+                      xaxis_range=[0, max(fee, totalval, 1) * 1.08])
+    style_fig(progress, 'Progress Bar', '', 270)
     categories = menu.copy(); categories['group'] = categories.category.map(GROUP).str.title()
     categories['margin'] = categories.price - categories.median_cogs
     categories['ordered'] = categories.item.isin((order or {}).keys())
@@ -182,12 +186,12 @@ def beat(order,price,tree_click):
     ordered_names=set((order or {}).keys())
     if tree.data:
         trace=tree.data[0]
-        linecolors=['black' if str(label) in ordered_names else 'white' for label in trace.labels]
+        linecolors=['black' if str(label) in ordered_names else 'rgba(0,0,0,0)' for label in trace.labels]
         linewidths=[4 if str(label) in ordered_names else 2 for label in trace.labels]
         trace.marker.line.color=linecolors
         trace.marker.line.width=linewidths
     tree.update_layout(coloraxis_colorbar_title='Item Margin', uniformtext={'minsize':10,'mode':'hide'})
-    tree=style_fig(tree,'Menu Treemap','Area = Restaurant COGS<br>Color = Item Margin<br>Ordered Items = Outlined Black',540)
+    tree=style_fig(tree,'Menu by Category','Area = Restaurant COGS<br>Color = Item Margin<br>Ordered Items = Outlined Black',540)
     tree.update_layout(margin={'t':160,'b':40,'l':10,'r':20})
     clicked = None
     if tree_click: clicked=tree_click['points'][0].get('customdata',[None])[0]
@@ -212,18 +216,18 @@ def macros(order):
         names.append(name); vals.append(float(n.calories)*q)
     colors=(WARM*3)[:len(names)] or ['#eee']
     pie=go.Figure(go.Pie(labels=names,values=vals,hole=.56,marker={'colors':colors},textinfo='label+percent',hovertemplate='%{label}<br>%{value:.0f} kcal<extra></extra>'))
-    style_fig(pie, 'Calories By Item Donut Chart', 'Hover a slice for the selected macro value', 420)
+    style_fig(pie, 'Calories by Item', 'Hover a slice for the selected macro value', 420)
     pie.update_layout(showlegend=False, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
     stats=html.Div(className='macro-stats',children=[html.Div([html.Small(k.replace('_g','').upper()),html.Strong(f"{v:,.0f}{' g' if k!='calories' else ' kcal'}")]) for k,v in totals.items()])
     macro_rows=html.Tbody([html.Tr([html.Td(name),html.Td(q),*[html.Td(f'{float(nutrition.loc[name][k])*q:.0f} g') for k in ['protein_g','carbs_g','fat_g']]]) for name,q,r in rows] or [html.Tr(html.Td('No submitted order yet.',colSpan=5))])
-    content=html.Div([stats,html.Div(className='macro-layout',children=[html.Div([dcc.RadioItems(id='macro-metric',options=[{'label':'Calories','value':'calories'},{'label':'Protein','value':'protein_g'},{'label':'Carbs','value':'carbs_g'}],value='calories',inline=True,className='macro-toggle'),dcc.Graph(id='macro-donut',figure=pie,config={'displayModeBar':False})]),html.Div(className='source-list',children=[html.H3('Macro sources by dish'),html.Table([html.Thead(html.Tr([html.Th('Dish'),html.Th('Qty'),html.Th('Protein'),html.Th('Carbs'),html.Th('Fat')])),macro_rows])])])])
+    content=html.Div([stats,html.Div(className='macro-layout',children=[html.Div([dcc.RadioItems(id='macro-metric',options=[{'label':'Calories','value':'calories'},{'label':'Protein','value':'protein_g'},{'label':'Carbs','value':'carbs_g'}],value='calories',inline=True,className='macro-toggle'),dcc.Graph(id='macro-donut',figure=pie,config={'displayModeBar':False})]),html.Div(className='source-list',children=[html.H3('Macro Sources by Item'),html.Table([html.Thead(html.Tr([html.Th('Dish'),html.Th('Qty'),html.Th('Protein'),html.Th('Carbs'),html.Th('Fat')])),macro_rows])])])])
     all_items=menu.merge(nutrition.reset_index(),on='item')
     all_items['ordered']=all_items.item.isin((order or {}).keys())
     all_items['order_qty']=all_items.item.map(order or {}).fillna(0)
     scatter=px.scatter(all_items,x='price',y='protein_g',size='calories',color='ordered',color_discrete_map={False:'#c9c7c2',True:RED},custom_data=['item','calories','order_qty'],size_max=28)
     scatter.update_traces(marker={'opacity':0.85,'line':{'color':'white','width':1}},hovertemplate='%{customdata[0]}<br>A La Carte Value: $%{x:.2f}<br>Protein: %{y:.1f} g<br>Calories: %{customdata[1]:.0f}<extra></extra>')
     scatter.update_layout(showlegend=False,xaxis_title='A La Carte Value',yaxis_title='Protein (g)')
-    scatter=style_fig(scatter,'Protein vs Buffet Value Per Serving Scatter Plot','Bubble size = calories · ordered items highlighted in red',480)
+    scatter=style_fig(scatter,'Protein vs Buffet Value per Serving','Bubble size = calories · ordered items highlighted in red',480)
     return content,scatter
 
 @app.callback(Output('macro-donut','figure'),Input('macro-metric','value'),Input('submitted-order','data'))
@@ -235,7 +239,7 @@ def macro_donut(metric,order):
     label={'calories':'Calories','protein_g':'Protein','carbs_g':'Carbs'}.get(metric,'Calories')
     colors=(WARM*3)[:len(names)] or ['#eee']
     fig=go.Figure(go.Pie(labels=names,values=values,hole=.56,marker={'colors':colors},textinfo='label+percent',hovertemplate=f'%{{label}}<br>%{{value:.0f}}{unit}<extra></extra>'))
-    style_fig(fig,f'{label} By Item Donut Chart',f'Hover a slice for {label.lower()}',420)
+    style_fig(fig,'Calories by Item' if metric=='calories' else f'{label} by Item',f'Hover a slice for {label.lower()}',420)
     fig.update_layout(showlegend=False,paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
     return fig
 
