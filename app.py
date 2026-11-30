@@ -181,6 +181,7 @@ def beat(order,price,tree_click):
     categories['ordered'] = categories.item.isin((order or {}).keys())
     tree = px.treemap(categories, path=['group', 'item'], values='median_cogs', color='margin',
         color_continuous_scale=['#c9272c','#f2b33d','#376b48'], custom_data=['item','ordered','median_cogs','margin'])
+    tree.update_traces(root={'color':'white'})
     tree.update_traces(marker={'line':{'color':'white','width':2}}, texttemplate='%{label}',
         hovertemplate='%{label}<br>Restaurant COGS: $%{value:.2f}<br>Item Margin: $%{customdata[3]:.2f}<extra></extra>')
     ordered_names=set((order or {}).keys())
