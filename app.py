@@ -71,8 +71,12 @@ def item_rows(cat):
     for r in menu[menu.category.map(GROUP)==cat].itertuples():
         img=image_for(r)
         pieces=int(r.pieces) if r.pieces else 1
-        detail = f'{pieces} pc portion'
-        if r.category == 'roll': detail = '8 pc roll'
+        if r.category in ['nigiri', 'sashimi', 'omakase'] or r.item == 'Mochi (3pc)':
+            detail = f'{pieces} pc'
+        elif r.item == 'Edamame': detail = '1 portion'
+        elif r.category == 'drink' or r.item == 'Matcha Ice Cream': detail = '1 portion'
+        elif r.category == 'roll': detail = '8 pc'
+        else: detail = f'{pieces} pc'
         ingredients = ROLL_INGREDIENTS.get(r.item, {'Gyoza (6pc)':'Pork · cabbage · ginger · dumpling wrapper','Edamame':'Steamed soybeans · sea salt','Miso Soup':'Miso · tofu · wakame · scallion','Sashimi Platter (10pc)':'Chef-selected sliced fish','Tuna Nigiri (2pc)':'Tuna · seasoned sushi rice','Salmon Nigiri (2pc)':'Salmon · seasoned sushi rice','Yellowtail Nigiri (2pc)':'Yellowtail · seasoned sushi rice'}.get(r.item, ''))
         cards.append(html.Article(className='menu-card',children=[html.Div(className='dish-photo-wrap',children=html.Img(src=img,alt=r.item,className='dish-photo')),html.Div(className='card-info',children=[html.Div(className='card-name',children=[html.Strong(r.item),html.Small(detail)]),html.Small(ingredients,className='ingredients')]),html.Button('+',id={'type':'add-item','item':r.item},n_clicks=0,className='add-button',title=f'Add {r.item}',**{'aria-label':f'Add {r.item}'})]))
     return cards
@@ -88,17 +92,16 @@ app.layout = html.Main(className='app', children=[
     html.Section(className='intro',children=[html.Div('01 / Order Sheet',className='eyebrow'),html.H1('All You Can Eat Sushi'),html.P('How can a diner “beat” AYCE sushi?')]),
     dcc.Store(id='draft-order',data={}),dcc.Store(id='submitted-order',data={}),dcc.Store(id='confirmed-price',data=45),
     dcc.Tabs(id='tabs',value='build',className='tabs',children=[
-        dcc.Tab(label='Build Your Plate',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU',className='eyebrow'),html.H2('What can we make for you?'),html.P('Select the dishes you want')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Input(id='buffet-price',type='number',min=0,step=0.5,value=45,className='price-input'),html.Button('Confirm Price',id='confirm-price',n_clicks=0,className='confirm-button'),html.Span(id='price-confirm-message',className='price-confirm-message')]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.P('Tap + beside a dish to start your order.',id='cart-empty',className='cart-empty'),html.Div(id='cart-items',children=cart_rows()),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
-        dcc.Tab(label='Did You Beat the Buffet?',value='beat',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE CHECK',className='eyebrow'),html.H2('Did your order beat the buffet?'),html.P('À la carte value estimates and restaurant ingredient cost are calculated per portion from the supplied data.')]),html.Div(id='beat-content') ])),
-        dcc.Tab(label='Track Your Macros',value='macros',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE FUEL',className='eyebrow'),html.H2('Where did your plate go?'),html.P('Estimated nutrition for your submitted order. Nutrition values are illustrative estimates from the dataset.')]),html.Div(id='macro-content') ])),
-        dcc.Tab(label='Build Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE GAME PLAN',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.Dropdown(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',clearable=False,className='persona-dropdown'),html.Div(id='strategy-content'),html.Div(className='macro-layout',children=[dcc.Graph(id='persona-bar'),dcc.Graph(id='price-line')]),dcc.Graph(id='persona-treemap')]))
+        dcc.Tab(label='01 / The Menu',value='build',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MENU',className='eyebrow'),html.H2('What can we make for you?'),html.P('Select the dishes you want.')]),html.Div(className='price-control',children=[html.Label('BUFFET PRICE TO BEAT · PER PERSON'),dcc.Slider(id='buffet-price',min=0,max=100,step=1,value=45,marks={0:'$0',25:'$25',50:'$50',75:'$75',100:'$100'},tooltip={'placement':'bottom','always_visible':True})]),html.Div(className='paper-menu',children=[html.Div(className='menu-top',children=[html.Strong("GROUP 3'S AYCE SUSHI"),html.Span('AYCE MENU  ·  $45 / PERSON',id='menu-fee')]),html.Div(className='menu-order-layout',children=[html.Div(className='menu-sections',children=[html.Section(className='menu-section',children=[html.H3(cat.upper()),html.Div(className='dish-grid',children=item_rows(cat))]) for cat in CATS]),html.Aside(className='order-cart',children=[html.Div(className='cart-header',children=[html.H3('Your Order'),html.Div(id='order-summary',children='0 portions')]),html.P('Tap + beside a dish to start your order.',id='cart-empty',className='cart-empty'),html.Div(id='cart-items',children=cart_rows()),html.Button('Clear Order',id='clear-order',n_clicks=0,className='clear-button'),html.Button('Send Order to Kitchen  →',id='send-order',n_clicks=0,className='send-button'),html.Div(id='send-message',className='send-message')])])])])),
+        dcc.Tab(label='02 / The Check',value='beat',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE CHECK',className='eyebrow'),html.H2('Did your order beat the buffet?'),html.P('À la carte value estimates and restaurant ingredient cost are calculated per portion from the supplied data.')]),html.Div(id='beat-kpis'),html.Div(className='table-wrap',children=html.Table([html.Thead(html.Tr([html.Th(x) for x in ['Item','Qty','À la carte value','Restaurant COGS','Item margin']])),html.Tbody(id='beat-table') ])),dcc.Graph(id='progress-chart',config={'displayModeBar':False}),html.Div(className='check-charts',children=[dcc.Graph(id='check-treemap',config={'displayModeBar':False}),dcc.Graph(id='dish-chart',config={'displayModeBar':False})]) ])),
+        dcc.Tab(label='03 / The Macros',value='macros',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('THE MACROS',className='eyebrow'),html.H2('Where did your plate go?'),html.P('Estimated nutrition for your submitted order. Nutrition values are illustrative estimates from the dataset.')]),html.Div(id='macro-content') ])),
+        dcc.Tab(label='Your Next Strategy',value='strategy',className='tab',selected_className='tab-on',children=html.Div(className='page',children=[html.Div(className='page-title',children=[html.Div('04 / THE STRATEGY',className='eyebrow'),html.H2('Choose your buffet persona.'),html.P('Get a suggested order based on what you want to optimize.')]),dcc.Dropdown(id='persona',options=[{'label':x,'value':x} for x in ['Gym Bro','Rice Dodger','DIY Omakase','Rookie']],value='Gym Bro',clearable=False,className='persona-dropdown'),html.Div(id='strategy-content'),html.Div(className='macro-layout',children=[dcc.Graph(id='persona-bar'),dcc.Graph(id='price-line')]),dcc.Graph(id='persona-treemap')]))
     ]),html.Footer('Restaurant COGS and nutrition are estimates based on the supplied sushi dataset. The buffet price is set by you.')
 ])
 
-@app.callback(Output('confirmed-price','data'),Output('price-confirm-message','children'),Input('confirm-price','n_clicks'),State('buffet-price','value'),prevent_initial_call=True)
-def confirm_price(n,price):
-    fee=max(0,float(price or 0))
-    return fee,f'✓  Price set to {money(fee)} per person'
+@app.callback(Output('confirmed-price','data'),Input('buffet-price','value'))
+def confirm_price(price):
+    return max(0,float(price or 0))
 
 @app.callback(Output('fee-display','children'),Output('menu-fee','children'),Input('confirmed-price','data'))
 def show_price(price):
@@ -144,35 +147,59 @@ def ordered_rows(order):
         rows.append((name,q,r))
     return rows
 
-@app.callback(Output('beat-content','children'),Input('submitted-order','data'),Input('confirmed-price','data'))
-def beat(order,price):
+@app.callback(Output('beat-kpis','children'),Output('beat-table','children'),Output('progress-chart','figure'),Output('check-treemap','figure'),Output('dish-chart','figure'),Input('submitted-order','data'),Input('confirmed-price','data'),Input('progress-chart','clickData'),Input('check-treemap','clickData'))
+def beat(order,price,progress_click,tree_click):
     fee=max(0,float(price or 0))
     rows=ordered_rows(order); totalval=sum(float(r.price)*q for _,q,r in rows); cogs=sum(float(r.median_cogs)*q for _,q,r in rows)
     table=html.Table([html.Thead(html.Tr([html.Th(x) for x in ['Item','Qty','À la carte value','Restaurant COGS','Item margin']])),html.Tbody([html.Tr([html.Td(name),html.Td(q),html.Td(money(r.price*q)),html.Td(money(r.median_cogs*q)),html.Td(money((r.price-r.median_cogs)*q),className='positive' if r.price>=r.median_cogs else 'negative')]) for name,q,r in rows] or [html.Tr(html.Td('Send an order from Build Your Plate to see your results.',colSpan=5))])])
     diff=totalval-fee; restaurant=fee-cogs
-    charts = []
+    progress = go.Figure()
     if rows:
-        fig = go.Figure()
         for i, (name, q, r) in enumerate(rows):
             value = float(r.price) * q
-            fig.add_bar(y=[''], x=[value], orientation='h', name=name, marker_color=WARM[i % len(WARM)],
+            progress.add_bar(y=[''], x=[value], orientation='h', name=name, customdata=[name], marker_color=WARM[i % len(WARM)],
                         text=f'{name}<br>{money(value)}', textposition='inside', insidetextanchor='middle', textangle=0,
                         hovertemplate=f'{name} x{q}: {money(value)}<extra></extra>')
         if diff < 0:
-            fig.add_bar(y=[''], x=[-diff], orientation='h', name='Still to eat', marker_color='#f3eee4',
+            progress.add_bar(y=[''], x=[-diff], orientation='h', name='Still to eat', marker_color='#f3eee4',
                         marker_line={'color': MUTED, 'width': 1}, marker_pattern_shape='/',
                         text=f'{money(-diff)} to go', textposition='inside', insidetextanchor='middle',
                         textfont={'color': INK}, hovertemplate=f'Eat {money(-diff)} more to break even<extra></extra>')
-        fig.add_vline(x=fee, line={'color': INK, 'width': 2, 'dash': 'dash'},
+        progress.add_vline(x=fee, line={'color': INK, 'width': 2, 'dash': 'dash'},
                       annotation_text=f'Buffet price {money(fee)}', annotation_position='top')
-        fig.update_layout(barmode='stack', showlegend=False, uniformtext={'minsize': 10, 'mode': 'hide'}, xaxis_tickprefix='$', bargap=0.35,
+        progress.update_layout(barmode='stack', showlegend=False, uniformtext={'minsize': 10, 'mode': 'hide'}, xaxis_tickprefix='$', bargap=0.35,
                           xaxis_range=[0, max(fee, totalval) * 1.08])
-        if diff >= 0:
-            headline, sub = f'You beat the buffet by {money(diff)}', f'Your dishes are worth {money(totalval)} at menu prices, more than the {money(fee)} you paid.'
-        else:
-            headline, sub = f'{money(-diff)} short of breaking even', f'Your dishes are worth {money(totalval)} at menu prices. Order {money(-diff)} more to get your {money(fee)} back.'
-        charts = [dcc.Graph(figure=style_fig(fig, headline, sub, 260), config={'displayModeBar': False})]
-    return html.Div([html.Div(className='table-wrap',children=table),html.Div(className='score-grid',children=[html.Div([html.Small('À LA CARTE VALUE'),html.Strong(money(totalval))]),html.Div([html.Small('BUFFET FEE'),html.Strong(money(fee))]),html.Div([html.Small('YOUR BUFFET RESULT'),html.Strong(('You gained ' if diff>=0 else 'You left ')+money(abs(diff)),className='positive' if diff>=0 else 'negative')]),html.Div([html.Small('RESTAURANT PROFIT / (LOSS)'),html.Strong(money(restaurant),className='positive' if restaurant>=0 else 'negative')])]),html.P(f'Buffet result = à la carte value minus {money(fee)}. Restaurant profit estimate = buffet fee minus ingredient COGS.',className='fine-print'), *charts])
+    else:
+        progress.update_layout(xaxis_tickprefix='$')
+    style_fig(progress, 'Order value progress', 'Click an ordered dish to compare its value and estimated ingredient cost.', 250)
+    categories = menu.copy(); categories['group'] = categories.category.map(GROUP).str.title()
+    categories['margin'] = categories.price - categories.median_cogs
+    categories['ordered'] = categories.item.isin((order or {}).keys())
+    tree = px.treemap(categories, path=[px.Constant('Menu'), 'group', 'item'], values='median_cogs', color='margin',
+        color_continuous_scale=['#c9272c','#f2b33d','#376b48'], custom_data=['item','ordered','median_cogs','margin'])
+    tree.update_traces(marker={'line':{'color':'white','width':2}}, texttemplate='%{label}',
+        hovertemplate='%{label}<br>Restaurant COGS: $%{value:.2f}<br>Item margin: $%{customdata[3]:.2f}<extra></extra>')
+    ordered_names=set((order or {}).keys())
+    if tree.data:
+        trace=tree.data[0]
+        linecolors=[RED if str(label) in ordered_names else 'white' for label in trace.labels]
+        linewidths=[4 if str(label) in ordered_names else 2 for label in trace.labels]
+        trace.marker.line.color=linecolors
+        trace.marker.line.width=linewidths
+    tree.update_layout(coloraxis_colorbar_title='Item margin', uniformtext={'minsize':10,'mode':'hide'})
+    tree=style_fig(tree,'Menu cost & margin','Area = restaurant COGS per serving · color = item margin · outlined red = ordered',400)
+    clicked = None
+    if ctx.triggered_id == 'progress-chart' and progress_click: clicked=progress_click['points'][0].get('customdata')
+    elif ctx.triggered_id == 'check-treemap' and tree_click: clicked=tree_click['points'][0].get('customdata',[None])[0]
+    if not clicked or clicked not in set(menu.item): clicked=rows[0][0] if rows else menu.item.iloc[0]
+    r=menu[menu.item==clicked].iloc[0]
+    servings=fee/float(r.price) if float(r.price)>0 else 0
+    dish=go.Figure()
+    dish.add_bar(x=['Restaurant COGS','À la carte value'],y=[float(r.median_cogs),float(r.price)],marker_color=[ORANGE,GREEN],text=[money(r.median_cogs),money(r.price)],textposition='outside',hovertemplate='%{x}: $%{y:.2f}<extra></extra>')
+    dish.update_layout(showlegend=False,yaxis_title=None,yaxis_tickprefix='$',yaxis_rangemode='tozero')
+    title=f'Ordering {servings:.1f} servings of {clicked} ({money(r.price)} each) alone beats your {money(fee)} buffet price.'
+    dish=style_fig(dish,title,'Per serving comparison · click another dish in either chart to update.',400)
+    return html.Div(className='score-grid',children=[html.Div([html.Small('À LA CARTE VALUE'),html.Strong(money(totalval))]),html.Div([html.Small('BUFFET PRICE'),html.Strong(money(fee))])]), table.children[1].children, progress, tree, dish
 
 @app.callback(Output('macro-content','children'),Input('submitted-order','data'))
 def macros(order):
